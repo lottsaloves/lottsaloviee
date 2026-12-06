@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Lottsalove</title>
+<style>
+:root{color-scheme:light}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#eaf1e9}
+#app{width:100%;height:100%;height:100dvh;display:flex;align-items:center;justify-content:center}
+#stage{
+ position:relative;
+ width:min(100vw,50dvh);
+ aspect-ratio:1/2;
+ max-height:100dvh;
+ overflow:hidden;
+ background:#eef4ed;
+ isolation:isolate;
+}
+.screen{
+ position:absolute;inset:0;width:100%;height:100%;
+ object-fit:contain;display:block;
+}
+button{position:absolute;z-index:5;border:0;padding:0;background:transparent;cursor:pointer;
+ -webkit-tap-highlight-color:transparent;touch-action:manipulation}
+button:focus-visible{outline:2px solid #df8eb9;outline-offset:2px;border-radius:12px}
+#opening,#concept-video{background:#eef4ed}
+#entry{inset:0;z-index:10}
+#nav,#sig-hotspots,#reg-arrows,#guardian-arrows{position:absolute;inset:0;pointer-events:none}
+#nav{z-index:20}
+.nav-hit{pointer-events:auto;top:82.5%;height:10%;width:22%}
+#nav-concept{left:2%}
+#nav-signature{left:26%}
+#nav-regulations{left:50%}
+#nav-guardian{left:74%}
+#sig-hotspots{z-index:22}
+.sig-hit{pointer-events:auto;width:45%;height:5.4%}
+.sig-1{left:3%;top:11.5%}.sig-2{left:52%;top:11.5%}
+.sig-3{left:3%;top:18.3%}.sig-4{left:52%;top:18.3%}
+.sig-5{left:3%;top:25.1%}.sig-6{left:52%;top:25.1%}
+.sig-7{left:3%;top:55.4%}.sig-8{left:52%;top:55.4%}
+.sig-9{left:3%;top:62.2%}.sig-10{left:52%;top:62.2%}
+.sig-11{left:3%;top:69%}.sig-12{left:52%;top:69%}
+#reg-arrows,#guardian-arrows{z-index:23}
+.arrow{pointer-events:auto;top:40%;height:20%;width:13%}
+.arrow.prev{left:0}.arrow.next{right:0}
+#page-image{opacity:1;transition:opacity .22s ease}
+#page-image.changing{opacity:0}
+@media(prefers-reduced-motion:reduce){
+ #page-image{transition:none}
+}
+</style>
+</head>
+<body>
+<main id="app"><div id="stage">
+ <video id="opening" class="screen" playsinline muted autoplay preload="auto"></video>
+ <button id="entry" aria-label="Masuk ke website"></button>
+ <video id="concept-video" class="screen" playsinline preload="auto" hidden></video>
+ <img id="page-image" class="screen" alt="" hidden>
+ <div id="sig-hotspots" hidden></div>
+ <div id="reg-arrows" hidden>
+  <button class="arrow prev" aria-label="Rules"></button>
+  <button class="arrow next" aria-label="How to Join"></button>
+ </div>
+ <div id="guardian-arrows" hidden>
+  <button class="arrow prev" aria-label="Pillars sebelumnya"></button>
+  <button class="arrow next" aria-label="Pillars berikutnya"></button>
+ </div>
+ <div id="nav" hidden>
+  <button id="nav-concept" class="nav-hit" aria-label="Concept"></button>
+  <button id="nav-signature" class="nav-hit" aria-label="Signature"></button>
+  <button id="nav-regulations" class="nav-hit" aria-label="Regulations"></button>
+  <button id="nav-guardian" class="nav-hit" aria-label="Guardian"></button>
+ </div>
+ <audio id="music" loop preload="auto"></audio>
+</div></main>
+<script>
+(()=>{
+ const $=id=>document.getElementById(id);
+ const path=name=>name.split('/').map(encodeURIComponent).join('/');
+ const opening=$('opening'), concept=$('concept-video'), image=$('page-image');
+ const nav=$('nav'), music=$('music');
+ opening.src=path('page 1 - opening.mp4');
+ concept.src=path('page 2 - concept.mp4');
+ music.src=path('backsound.mp3');
+ music.volume=0.7;
+ const signatures=Array.from({length:12},(_,i)=>path(`page ${i+3} - signature ${i+1}.png`));
+ const rules=path('page 15 - rules.jpg'), join=path('page 16 - how to join.jpg');
+ const guardians=[path('page 17 - lotus.jpg'),path('page 18 - love.jpg'),path('page 19 - dream.jpg')];
+ let guardianIndex=0, imageToken=0, entered=false;
+
+ function startMusic(){
+   if(!music.paused) return;
+   const attempt=music.play();
+   if(attempt && typeof attempt.catch==='function') attempt.catch(()=>{});
+ }
+ document.addEventListener('pointerdown',startMusic,{once:true});
+ document.addEventListener('keydown',startMusic,{once:true});
+
+ function preparePage(){
+   entered=true;
+   $('entry').hidden=true;
+   opening.pause();opening.hidden=true;
+   nav.hidden=false;
+ }
+ function hideOverlays(){
+   $('sig-hotspots').hidden=true;
+   $('reg-arrows').hidden=true;
+   $('guardian-arrows').hidden=true;
+ }
+ function showAsset(src){
+   const token=++imageToken;
+   concept.pause();concept.hidden=true;
+   image.hidden=false;
+   image.classList.add('changing');
+   const reveal=()=>{
+     if(token!==imageToken)return;
+     requestAnimationFrame(()=>image.classList.remove('changing'));
+   };
+   image.onload=reveal;
+   image.onerror=reveal;
+   image.src=src;
+   if(image.complete)reveal();
+ }
+ function showConcept(){
+   startMusic();
+   preparePage();hideOverlays();image.hidden=true;
+   const token=++imageToken;
+   concept.hidden=false;
+   concept.pause();
+   try{concept.currentTime=0}catch(e){}
+   concept.play().catch(()=>{});
+ }
+ // Keep the final typed frame visible. Do not switch to another image or reset it.
+ concept.addEventListener('ended',()=>{concept.pause()});
+
+ function showSignature(i){
+   preparePage();hideOverlays();
+   showAsset(signatures[i]);
+   $('sig-hotspots').hidden=false;
+ }
+ function showRegulations(i){
+   preparePage();hideOverlays();
+   showAsset(i===0?rules:join);
+   $('reg-arrows').hidden=false;
+ }
+ function showGuardian(i){
+   preparePage();hideOverlays();
+   guardianIndex=(i+3)%3;
+   showAsset(guardians[guardianIndex]);
+   $('guardian-arrows').hidden=false;
+ }
+ $('entry').addEventListener('click',showConcept);
+ $('nav-concept').addEventListener('click',showConcept);
+ $('nav-signature').addEventListener('click',()=>showSignature(0));
+ $('nav-regulations').addEventListener('click',()=>showRegulations(0));
+ $('nav-guardian').addEventListener('click',()=>showGuardian(0));
+
+ for(let i=0;i<12;i++){
+   const b=document.createElement('button');
+   b.className=`sig-hit sig-${i+1}`;
+   b.type='button';
+   b.setAttribute('aria-label',`Pilih signature ${i+1}`);
+   b.addEventListener('click',()=>showSignature(i));
+   $('sig-hotspots').appendChild(b);
+ }
+ $('reg-arrows').querySelector('.prev').addEventListener('click',()=>showRegulations(0));
+ $('reg-arrows').querySelector('.next').addEventListener('click',()=>showRegulations(1));
+ $('guardian-arrows').querySelector('.prev').addEventListener('click',()=>showGuardian(guardianIndex-1));
+ $('guardian-arrows').querySelector('.next').addEventListener('click',()=>showGuardian(guardianIndex+1));
+ opening.play().catch(()=>{});
+})();
+</script>
+</div></main>
+</body></html>
